@@ -24,8 +24,8 @@ jobs:
         run: |
           npm install --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
-      - name: Unit tests (tracker, zip)
-        run: node --test tests/tracker.test.mjs
+      - name: Unit tests (tracker, zip, thermal analysis)
+        run: node --test tests/tracker.test.mjs tests/thermal.test.mjs
       - name: In-browser training matches scikit-learn
         run: python tests/logreg_parity.py
       - name: Shared-model contributions (merge, dedupe, reject tampered, quality gate)

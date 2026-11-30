@@ -71,6 +71,8 @@ async function check(browser, base, ctxOpts, touch, shot) {
   await swipe(-vp.height * 0.4);                       // up: must stay in full screen
   const afterUp = await page.evaluate(() => window.__aig.fs);
   await swipe(vp.height * 0.4);                        // down: leave
+  // leaving the browser's native full screen is asynchronous
+  await page.waitForFunction(() => !window.__aig.fs && !document.fullscreenElement, null, { timeout: 5000 }).catch(() => {});
   const afterDown = await page.evaluate(() => ({ fs: window.__aig.fs, cls: document.getElementById("stage").classList.contains("fs"), native: !!document.fullscreenElement }));
   if (!afterUp) throw new Error("swipe up left full screen");
   if (afterDown.fs || afterDown.cls || afterDown.native) throw new Error("swipe down did not leave full screen: " + JSON.stringify(afterDown));

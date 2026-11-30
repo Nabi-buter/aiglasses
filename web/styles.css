@@ -307,3 +307,12 @@ table.counts-table th:first-child { text-align: left; font-weight: 600; color: v
 table.counts-table tr.sum td, table.counts-table tr.sum th { font-weight: 700; border-top: 2px solid var(--line); }
 table.counts-table tr.contrib td { color: var(--accent); font-weight: 600; }
 table.counts-table td.total { font-weight: 700; }
+
+/* ---------------- thermal page ---------------- */
+.tstage { background: #0b0f14; border-radius: 8px; overflow: hidden; display: flex; justify-content: center; }
+.tstage canvas { display: block; touch-action: none; cursor: crosshair; }
+.tiplist { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+dl.tdl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 14px; }
+dl.tdl dt { color: var(--muted); }
+dl.tdl dd { margin: 0; overflow-wrap: anywhere; }
+#result { display: grid; gap: 12px; }

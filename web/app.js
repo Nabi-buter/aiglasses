@@ -23,6 +23,14 @@ const VERDICTS = {
   GLASSES: { cls: "det", label: "안경 착용", color: COLOR.det, prob: GLASSES_KEY,
     steps: ["AI 안경인지 일반 안경인지는 판독 모델(head.json)을 학습해야 표시됩니다. 위 ‘모델 학습’을 보세요.", "그 전까지는 육안 확인 포인트를 참고해 직접 확인하세요."] },
 };
+// Written by the thermal page (thermal.html) into the same supervision log
+Object.assign(VERDICTS, {
+  THERMAL_HOT: { cls: "ai", label: "열화상: 발열 의심", steps: [] },
+  THERMAL_WARM: { cls: "sus", label: "열화상: 약한 발열", steps: [] },
+  THERMAL_NONE: { cls: "ok", label: "열화상: 발열 없음", steps: [] },
+  THERMAL_UNKNOWN: { cls: "na", label: "열화상: 판단 불가", steps: [] },
+});
+const fmtDT = (it) => (it.dT == null ? null : `${it.dT > 0 ? "+" : ""}${it.unit === "°C" ? it.dT.toFixed(1) + "°C" : it.dT.toFixed(2)}`);
 const isFlag = (v) => v === "AI_GLASSES" || v === "SUSPECTED";
 
 const DEFAULT_OPTS = { hinge: false, noGlasses: true, sound: false, perf: false, minFace: 88 };
@@ -593,7 +601,7 @@ function renderLog() {
     if (typeof it.thumb === "string" && it.thumb.startsWith("data:image/")) { const im = el("img"); im.src = it.thumb; im.alt = ""; tdImg.append(im); }
     const tdV = el("td"); tdV.append(el("span", "pill " + meta.cls, meta.label));
     tr.append(tdImg, el("td", "mono", fmtTime(it.ts)), el("td", null, [it.room, it.seat].filter(Boolean).join(" · ") || "—"),
-      tdV, el("td", "mono", it.pAi == null ? "—" : pct(it.pAi)));
+      tdV, el("td", "mono", it.pAi != null ? pct(it.pAi) : fmtDT(it) ? `ΔT ${fmtDT(it)}` : "—"));
     body.append(tr);
   }
   const c = $("counts"); c.replaceChildren(el("span", "pill na", `전체 ${state.log.length}건`));
@@ -614,10 +622,10 @@ function askClear() {
 }
 function exportCsv() {
   const q = (s) => '"' + String(s ?? "").replace(/"/g, '""') + '"';
-  const rows = [["시각", "고사실", "좌석", "판정", "AI 안경 확률", "평균 프레임 수", "출처"].map(q).join(",")];
+  const rows = [["시각", "고사실", "좌석", "판정", "AI 안경 확률 / 열화상 온도차", "평균 프레임 수", "출처"].map(q).join(",")];
   for (const it of state.log.slice().reverse())
     rows.push([new Date(it.ts).toLocaleString("ko-KR"), it.room, it.seat, (VERDICTS[it.verdict] || {}).label || it.verdict,
-      it.pAi == null ? "" : pct(it.pAi), it.n ?? "", it.src === "photo" ? "사진" : "실시간"].map(q).join(","));
+      it.pAi != null ? pct(it.pAi) : fmtDT(it) ? `ΔT ${fmtDT(it)}` : "", it.n ?? "", it.src === "photo" ? "사진" : it.src === "thermal" ? "열화상" : "실시간"].map(q).join(","));
   download(new Blob(["\ufeff" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" }), `aiglasses_log_${stamp()}.csv`);
 }
 

@@ -116,6 +116,23 @@ def main():
             print(f"full screen: desktop canvas {fr['desktop']['canvas']} / phone {fr['phone']['canvas']}, swipe down exits; "
                   f"training data counts: {fr['stats'][-1]}")
 
+            # Thermal photos: FLIR radiometric + palette pictures, automatic and dragged glasses region.
+            tdir = tmp / "thermal"
+            run([sys.executable, "tests/make_thermal.py", "--out", tdir])
+            tu = subprocess.run(["node", "--test", "tests/thermal.test.mjs"], cwd=ROOT, capture_output=True, text=True,
+                                env={**env, "THERMAL_DIR": str(tdir)}, timeout=300)
+            if tu.returncode:
+                srv.shutdown()
+                sys.exit(tu.stdout[-3000:] + tu.stderr[-2000:])
+            te = subprocess.run(["node", "tests/thermal_e2e.cjs", base, str(tdir)],
+                                cwd=ROOT, capture_output=True, text=True, env=env, timeout=600)
+            if te.returncode:
+                srv.shutdown()
+                sys.exit(te.stderr[-3000:])
+            ter = json.loads(te.stdout)
+            print("thermal page:", {k: (v["verdict"], round(v["dT"], 2), v["unit"], v["where"]) for k, v in ter.items()
+                                    if isinstance(v, dict) and "verdict" in v})
+
             # Before any training: only the built-in presence model -> blue (glasses) / grey (none).
             cam2 = tmp / "cam_nohead.y4m"
             run([sys.executable, "tests/make_fake_camera.py", held / "regular_glasses/regular_glasses_000.jpg",
